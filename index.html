@@ -119,7 +119,7 @@ nav button.on{color:var(--accent)}
       </div>
       <textarea id="raw" placeholder="今天……"></textarea>
       <button class="btn" id="btn-save">保存</button>
-      <div class="hint">照着三行写就行，想到什么写什么，不用整理，错别字也不用改。<br>哪行有内容就写哪行，只写一行也算写了。点上面的日期可以换日子。</div>
+      <div class="hint">照着四行写就行，想到什么写什么，不用整理，错别字也不用改。<br>最后一行写：哪条线（身心 / 钱 / 学习）＋ 走了 / 没走 / 半步，一个字也算。<br>哪行有内容就写哪行，只写一行也算写了。点上面的日期可以换日子。</div>
     </section>
 
     <section class="view" id="v-note">
@@ -334,7 +334,7 @@ document.querySelectorAll('nav button').forEach(function(b){
 });
 
 /* ---------- 写 ---------- */
-var TPL='【瞬间】\n【我试的一个小动作】\n【结果／还没看】';
+var TPL='【瞬间】\n【我试的一个小动作】\n【结果／还没看】\n今天往哪条线走了吗？';
 var curDate=todayId();
 function setDate(id){
   curDate=id;
@@ -342,7 +342,7 @@ function setDate(id){
   $('w-today').textContent=(id===todayId())?'':'补写';
   var e=find(id);
   $('raw').value=e?e.raw:TPL;
-  $('saved-tip').textContent=e?'已保存':'还没写 · 照着三行填';
+  $('saved-tip').textContent=e?'已保存':'还没写 · 照着四行填';
   autoGrow();
 }
 function loadToday(){setDate(todayId());}
@@ -360,7 +360,7 @@ $('raw').addEventListener('input',autoGrow);
 
 $('btn-save').onclick=function(){
   var txt=$('raw').value.trim();
-  if(!txt||txt.replace(/\s/g,'')===TPL.replace(/\s/g,'')){toast('还没写呢，先在三行里写点什么');return;}
+  if(!txt||txt.replace(/\s/g,'')===TPL.replace(/\s/g,'')){toast('还没写呢，先在四行里写点什么');return;}
   var id=curDate,e=find(id);
   if(e){e.raw=txt;e.upd=Date.now();}
   else{store.entries.push({id:id,raw:txt,tidy:'',sum:'',insight:'',upd:Date.now()});}
