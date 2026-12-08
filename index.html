@@ -222,6 +222,28 @@ nav button.on{color:var(--accent)}
         回顾不是数数，是把这几天的日记放在一起看线：主线在哪、什么在反复、有没有变。<br>
         找优势只从日记原话里摘证据：同一件事在 3 个不同日子、跨 2 周出现，才算候选。不够就只列线索，不下结论。
       </div>
+
+      <div class="sthead"><b>周复盘</b><span>翻 7 行，数次数，写下周 3 件事</span></div>
+
+      <div class="card" id="wk-card" style="display:none">
+        <h3>这 7 天的验证点</h3>
+        <p class="hint" id="wk-note" style="margin:0 0 12px"></p>
+        <div class="chips" id="wk-themes"></div>
+        <div id="wk-list"></div>
+      </div>
+
+      <button class="btn ghost" id="btn-weekly">让 AI 做周复盘</button>
+      <div class="status" id="wk-status"></div>
+
+      <div class="card" id="wk-ai-card" style="display:none">
+        <h3>周复盘<button class="mini" id="btn-copy-weekly">复制</button></h3>
+        <div class="body" id="wk-ai"></div>
+      </div>
+
+      <div class="row2">
+        <button class="mini" id="btn-wk-prompt" style="flex:1">复制周复盘提示词（不填接口也能用）</button>
+      </div>
+      <div class="hint">周复盘固定看近 7 天日记第四行「今天往哪条线走了吗？」，不受上面区间切换影响。</div>
     </section>
 
     <section class="view" id="v-set">
@@ -288,7 +310,7 @@ nav button.on{color:var(--accent)}
 <div id="toast"></div>
 <script>
 var KEY='diary.v1';
-var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{}};
+var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{},weekly:{}};
 var cur=null;
 
 function $(id){return document.getElementById(id);}
@@ -307,6 +329,7 @@ function load(){
     if(s.voice)store.voice=s.voice;
     if(s.reviews)store.reviews=s.reviews;
     if(s.strengths)store.strengths=s.strengths;
+    if(s.weekly)store.weekly=s.weekly;
   }catch(e){}
 }
 function persist(){localStorage.setItem(KEY,JSON.stringify(store));}
@@ -688,6 +711,7 @@ function renderReview(){
   }
 
   renderStrengths(list);
+  renderWeekly();
 }
 document.querySelectorAll('#rv-seg button').forEach(function(b){
   b.onclick=function(){
@@ -911,6 +935,139 @@ $('btn-rv-prompt').onclick=function(){
   if(!list.length){toast('这段时间还没有日记');return;}
   var p='这是我'+(rvRange==='all'?'全部':rvRange+' 天')+'的日记，一共 '+list.length+' 篇。帮我做一件事：\n\n'
     +rvInstruction()+rvBody(list);
+  copyStr(p).then(function(){toast('已复制，去粘给 WorkBuddy');},function(){toast('复制失败');});
+};
+
+/* ---------- 周复盘：固定近 7 天，读第四行 ---------- */
+var WK=['身心','钱','学习'];
+function wkLineOf(s){
+  if(s.indexOf('身心')>-1)return '身心';
+  if(s.indexOf('学习')>-1||s.indexOf('爱好')>-1)return '学习';
+  if(s.indexOf('钱')>-1||s.indexOf('财富')>-1)return '钱';
+  return '';
+}
+function wkStatusOf(s){
+  if(s.indexOf('没走')>-1)return '没走';
+  if(s.indexOf('半步')>-1)return '半步';
+  if(s.indexOf('走了')>-1)return '走了';
+  return '';
+}
+function wkEntries(){
+  var out=[];
+  store.entries.slice().reverse().forEach(function(e){
+    String(e.raw||'').split('\n').forEach(function(s){
+      if(s.indexOf('哪条线')<0)return;
+      var n=wkLineOf(s);
+      if(!n)return;
+      out.push({id:e.id,line:n,status:wkStatusOf(s),text:s.trim()});
+    });
+  });
+  return out;
+}
+function wkData(list){
+  var all=wkEntries(),from=dayShift(todayId(),-6);
+  var week=all.filter(function(x){return x.id>=from&&x.id<=todayId();});
+  var c={身心:0,钱:0,学习:0},done={身心:0,钱:0,学习:0};
+  week.forEach(function(x){c[x.line]++;if(x.status!=='没走')done[x.line]++;});
+  var four=[];
+  WK.forEach(function(n){
+    var ws=[];
+    for(var w=0;w<4;w++){
+      var a=dayShift(todayId(),-(w*7+6)),b=dayShift(todayId(),-(w*7));
+      var hit=all.some(function(x){return x.line===n&&x.status!=='没走'&&x.id>=a&&x.id<=b;});
+      ws.push(hit?'走':'没走');
+    }
+    var quiet=ws.every(function(x){return x==='没走';});
+    four.push({name:n,weeks:ws,quiet:quiet});
+  });
+  return {all:all,week:week,c:c,done:done,four:four};
+}
+function wkSig(list){return rvSig(list)+'|'+store.entries.length+'|'+wkEntries().length;}
+function renderWeekly(){
+  var list=inRange('7'),d=wkData(list),card=$('wk-card');
+  if(!d.week.length){card.style.display='none';$('wk-note').textContent='';}
+  else{
+    card.style.display='';
+    $('wk-note').textContent='近 7 天填了 '+d.week.length+' 行验证点。'
+      +WK.map(function(n){return n+' '+d.c[n]+' 次（走动 '+d.done[n]+'）';}).join(' · ');
+    var chips=$('wk-themes');chips.innerHTML='';
+    WK.forEach(function(n){
+      var s=document.createElement('span');s.className='chip';
+      s.textContent=n+' · '+d.c[n]+' 次';
+      var i=document.createElement('i');i.textContent=d.done[n]+' 走动';s.appendChild(i);
+      chips.appendChild(s);
+    });
+    d.four.forEach(function(f){
+      var s=document.createElement('span');s.className='chip';
+      s.textContent=f.name+'：'+f.weeks.join(' / ')+(f.quiet?' · 4 周没走':'');
+      if(f.quiet)s.style.background='#F7EAE4';
+      chips.appendChild(s);
+    });
+    var box=$('wk-list');box.innerHTML='';
+    d.week.slice(0,7).forEach(function(x){
+      var el=document.createElement('div');el.className='same';
+      var b=document.createElement('b');b.textContent=x.id+'　'+x.line;
+      var tg=document.createElement('span');tg.className='evt'+(x.status==='没走'?' down':'');
+      tg.textContent=x.status||'未标';b.appendChild(tg);
+      el.appendChild(b);
+      el.appendChild(document.createTextNode('「'+x.text+'」'));
+      box.appendChild(el);
+    });
+  }
+  var rec=store.weekly;
+  if(rec&&rec.text){
+    $('wk-ai-card').style.display='';
+    $('wk-ai').textContent=rec.text;
+    if(rec.sig!==wkSig(list))$('wk-status').textContent='日记有更新，可以再复盘一次。';
+  }else{
+    $('wk-ai-card').style.display='none';
+  }
+}
+function wkInstruction(){
+  return '帮她做周复盘。下面是本地从日记第四行「今天往哪条线走了吗？」统计的次数，和这 7 天的日记原文。\n\n'
+    +'严格按四段输出，用 ①②③④ 开头，不要小标题，不要开场白：\n'
+    +'① 三条线各走了几次：按数据写「身心 X 次 / 钱 X 次 / 学习 X 次」，指出哪条在往前走、哪条停了。只依据数据，不脑补原因。\n'
+    +'② 下周唯一的 3 件事：每件写到能照着做，且分别对应三条线之一。不要超过 3 件，不要写第 4 件。\n'
+    +'③ 连续 4 周没走的线：如果有，只问一句「是不做了，还是时候没到」，不要替她回答；没有就写「这周没有需要问的」。\n'
+    +'④ 一句给下周的话：可以不好听，但要真，不要励志口号。\n\n'
+    +'规则：短句；不下诊断；不替她做决定；不许写「继续保持」「相信你」「加油」；不要出现「首先」「其次」「总之」；三百到四百字。\n\n';
+}
+function wkBody(list,d){
+  return '本地统计：\n'
+    +WK.map(function(n){return n+'：'+d.c[n]+' 行，其中走动 '+d.done[n]+' 行';}).join('\n')
+    +'\n\n最近 4 周（周 / 周 / 周 / 周）：\n'
+    +d.four.map(function(f){return f.name+'：'+f.weeks.join(' / ')+(f.quiet?'（连续 4 周没走）':'');}).join('\n')
+    +'\n\n第四行原话：\n'
+    +d.week.map(function(x){return '【'+x.id+'】'+x.text;}).join('\n')
+    +'\n\n这 7 天日记：\n'+rvBody(list);
+}
+$('btn-weekly').onclick=async function(){
+  var list=inRange('7');
+  if(!list.length){toast('这 7 天还没有日记');return;}
+  var btn=this;btn.disabled=true;
+  $('wk-status').textContent='正在复盘…';
+  try{
+    var d=wkData(list);
+    var txt=await chat(wkInstruction()+wkBody(list,d),{temperature:0.3});
+    store.weekly={text:txt,ts:Date.now(),sig:wkSig(list)};
+    persist();
+    $('wk-ai-card').style.display='';
+    $('wk-ai').textContent=txt;
+    $('wk-status').textContent='';
+  }catch(e){
+    $('wk-status').textContent=explain(e);
+  }finally{btn.disabled=false;}
+};
+$('btn-copy-weekly').onclick=function(){
+  var rec=store.weekly;
+  if(!rec||!rec.text){toast('还没有内容');return;}
+  copyStr(rec.text).then(function(){toast('已复制');},function(){toast('复制失败');});
+};
+$('btn-wk-prompt').onclick=function(){
+  var list=inRange('7');
+  if(!list.length){toast('这 7 天还没有日记');return;}
+  var p='这是我近 7 天的日记，一共 '+list.length+' 篇。帮我做周复盘，别贴标签。\n\n'
+    +wkInstruction()+wkBody(list,wkData(list));
   copyStr(p).then(function(){toast('已复制，去粘给 WorkBuddy');},function(){toast('复制失败');});
 };
 
