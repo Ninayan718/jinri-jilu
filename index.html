@@ -103,6 +103,10 @@ nav button.on{color:var(--accent)}
 .evt{display:inline-block; font-size:11px; border-radius:6px; padding:1px 6px; margin-left:7px;
   background:var(--accent-soft); color:var(--accent); font-weight:400; vertical-align:1px}
 .evt.down{background:#F7EAE4; color:var(--warn)}
+textarea.wkq{width:100%;min-height:76px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  font-family:inherit;font-size:14.5px;line-height:1.7;color:var(--ink);background:var(--bg);resize:vertical;outline:none;margin-top:2px}
+textarea.wkq:focus{border-color:var(--accent)}
+textarea.wkq::placeholder{color:#BDB7AC;font-size:13px}
 </style>
 </head>
 <body>
@@ -197,33 +201,7 @@ nav button.on{color:var(--accent)}
         <button class="mini" id="btn-rv-prompt" style="flex:1">复制提示词（不填接口也能用）</button>
       </div>
 
-      <div class="sthead"><b>找优势</b><span>只认你的原话，不贴标签</span></div>
-
-      <div class="card" id="st-card" style="display:none">
-        <h3>攒起来的证据</h3>
-        <p class="hint" id="st-note" style="margin:0 0 12px"></p>
-        <div class="chips" id="st-themes"></div>
-        <div id="st-evlist"></div>
-      </div>
-
-      <button class="btn ghost" id="btn-strength">让 AI 找优势</button>
-      <div class="status" id="st-status"></div>
-
-      <div class="card" id="st-ai-card" style="display:none">
-        <h3>读出来的优势<button class="mini" id="btn-copy-strength">复制</button></h3>
-        <div class="body" id="st-ai"></div>
-      </div>
-
-      <div class="row2">
-        <button class="mini" id="btn-st-prompt" style="flex:1">复制优势提示词（不填接口也能用）</button>
-      </div>
-
-      <div class="hint">
-        回顾不是数数，是把这几天的日记放在一起看线：主线在哪、什么在反复、有没有变。<br>
-        找优势只从日记原话里摘证据：同一件事在 3 个不同日子、跨 2 周出现，才算候选。不够就只列线索，不下结论。
-      </div>
-
-      <div class="sthead"><b>周复盘</b><span>交付 · 消耗 · 主战场一件</span></div>
+      <div class="sthead"><b>周复盘</b><span>自己写，AI 只在旁边帮看</span></div>
 
       <div class="card" id="wk-card" style="display:none">
         <h3>这 7 天的验证点</h3>
@@ -232,18 +210,35 @@ nav button.on{color:var(--accent)}
         <div id="wk-list"></div>
       </div>
 
-      <button class="btn ghost" id="btn-weekly">让 AI 做周复盘</button>
+      <div class="card">
+        <h3>写这周的复盘 <span class="w" id="wk-week-label"></span></h3>
+        <label class="lb">① 这周我直接交付了什么？</label>
+        <textarea class="wkq" id="wk-q1" placeholder="只算已经离开你手的东西：发出去的文章、上传的视频、拿到的反馈、跑通的流程、下的结论。没有就写「这周没有」。"></textarea>
+        <label class="lb">② 什么在反复消耗我？</label>
+        <textarea class="wkq" id="wk-q2" placeholder="重复出现两次以上才算。写清哪天、什么情境，别写「自制力差」。"></textarea>
+        <label class="lb">③ 下周主战场只保留哪一件事？</label>
+        <textarea class="wkq" id="wk-q3" placeholder="只写一件，写清做完什么算成了。其余写「放下」或「维持，不推进」。"></textarea>
+        <p class="hint" id="wk-written" style="margin:2px 0 0"></p>
+      </div>
+
+      <div class="row2">
+        <button class="mini" id="wk-prev" style="flex:1">‹ 上一周</button>
+        <button class="mini" id="wk-next" style="flex:1">下一周 ›</button>
+      </div>
+
+      <div class="sthead"><b>让 AI 帮看</b><span>读完你写的，只挑毛病，不替你写</span></div>
+      <button class="btn ghost" id="btn-weekly">让 AI 读我的周复盘</button>
       <div class="status" id="wk-status"></div>
 
       <div class="card" id="wk-ai-card" style="display:none">
-        <h3>周复盘<button class="mini" id="btn-copy-weekly">复制</button></h3>
+        <h3>AI 的回应<button class="mini" id="btn-copy-weekly">复制</button></h3>
         <div class="body" id="wk-ai"></div>
       </div>
 
       <div class="row2">
-        <button class="mini" id="btn-wk-prompt" style="flex:1">复制周复盘提示词（不填接口也能用）</button>
+        <button class="mini" id="btn-wk-prompt" style="flex:1">复制提示词（不填接口也能用）</button>
       </div>
-      <div class="hint">周复盘只答三问：这周交付了什么、什么在反复消耗、下周主战场只留哪一件。<br>固定看近 7 天日记第四行「今天往哪条线走了吗？」，不受上面区间切换影响。</div>
+      <div class="hint">三问是自己写的，自动存本机。固定看近 7 天日记第四行「今天往哪条线走了吗？」，不受上面区间切换影响。</div>
     </section>
 
     <section class="view" id="v-set">
@@ -310,7 +305,7 @@ nav button.on{color:var(--accent)}
 <div id="toast"></div>
 <script>
 var KEY='diary.v1';
-var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{},weekly:{}};
+var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{},weekly:{},weeklyWrite:{}};
 var cur=null;
 
 function $(id){return document.getElementById(id);}
@@ -330,6 +325,7 @@ function load(){
     if(s.reviews)store.reviews=s.reviews;
     if(s.strengths)store.strengths=s.strengths;
     if(s.weekly)store.weekly=s.weekly;
+    if(s.weeklyWrite)store.weeklyWrite=s.weeklyWrite;
   }catch(e){}
 }
 function persist(){localStorage.setItem(KEY,JSON.stringify(store));}
@@ -710,14 +706,13 @@ function renderReview(){
     $('rv-status').textContent='';
   }
 
-  renderStrengths(list);
   renderWeekly();
+  paintWrite();
 }
 document.querySelectorAll('#rv-seg button').forEach(function(b){
   b.onclick=function(){
     rvRange=b.getAttribute('data-r');
     $('rv-status').textContent='';
-    $('st-status').textContent='';
     renderReview();
   };
 });
@@ -736,207 +731,6 @@ function rvInstruction(){
     +'④ 一句真话：像她信任的长辈那样说一句，可以不好听，但要真。不要励志口号。\n\n'
     +'规则：只依据给出的日记，不脑补；引用原话用「」短引；不写「继续保持」「相信你」这类话；三百到五百字。\n\n';
 }
-
-/* ---------- 优势证据：只从原话里找，不新增任何输入 ---------- */
-var THEMES=[
-  {name:'把问题做成能用的东西',kws:['做成','工具','搭','写了个','上线','脚本','自动','马上就能用','用上','做出来','弄好','改好']},
-  {name:'主动换环境和方法',kws:['效率','换个','换成','去图书馆','调整','试了','改了','方法','专门','这样更','比在']},
-  {name:'拆解 / 讲明白 / 理清楚',kws:['讲给','说明白','解释','拆开','理清','梳理','整理','写清楚','分条','教','分享','总结']},
-  {name:'被求助 / 帮别人',kws:['帮我','问我','找我','替他','陪他','建议','客户','同事','请教','有人问']},
-  {name:'坚持与自我约束',kws:['坚持','忍住','没刷','控制','戒','一整天','提醒自己','打卡','没有再','又想点']},
-  {name:'观察自己 / 诚实自省',kws:['发现','才意识到','感觉自己','原来','看不得','说不出','写不出','我真的','不了解','居然']},
-  {name:'对数字和成本敏感',kws:['块','钱','房贷','成本','算一下','小时','分钟'],re:/[0-9]/},
-  {name:'照顾别人 / 关系投入',kws:['老公','儿子','孩子','家人','妈妈','伯母','纪念日','担心','买给','陪她']}
-];
-var E_UP=['成就感','来劲','忘了时间','轻松','很爽','不错','开心','满足','踏实','有劲','马上就能用','多往这个方面','想多做','有意思','喜欢','很不错'];
-var E_DOWN=['很慌','不知道该干嘛','熬','终于','硬撑','累','烦','撑不住','不想','拖','没劲','焦虑','写不出','不知道写什么','压力'];
-
-function clip(s,n){s=String(s).trim();return s.length>n?s.slice(0,n)+'…':s;}
-function splitSentences(raw){
-  var t=String(raw||'').replace(/[。！？；;]+/g,'\n');
-  return t.split('\n').map(function(s){
-    return s.replace(/^[0-9]+[.、)）]/,'').trim();
-  }).filter(function(s){return s.length>=6;});
-}
-function hitThemes(s){
-  var out=[];
-  THEMES.forEach(function(t){
-    var ok=false;
-    for(var i=0;i<t.kws.length;i++){if(s.indexOf(t.kws[i])>-1){ok=true;break;}}
-    if(!ok&&t.re&&t.re.test(s))ok=true;
-    if(ok)out.push(t.name);
-  });
-  return out;
-}
-function energyOf(s){
-  var i;
-  for(i=0;i<E_DOWN.length;i++)if(s.indexOf(E_DOWN[i])>-1)return 'down';
-  for(i=0;i<E_UP.length;i++)if(s.indexOf(E_UP[i])>-1)return 'up';
-  return '';
-}
-function weekKey(id){
-  var d=new Date(id+'T00:00:00');
-  return dayShift(id,-((d.getDay()+6)%7));
-}
-function strengthData(list){
-  var ev=[],byTheme={};
-  list.slice().reverse().forEach(function(e){
-    var used=0;
-    splitSentences(e.raw).forEach(function(s){
-      if(used>=4)return;
-      var ts=hitThemes(s);
-      if(!ts.length)return;
-      var en=energyOf(s);
-      ev.push({id:e.id,text:clip(s,96),themes:ts,energy:en});
-      ts.forEach(function(n){
-        if(!byTheme[n])byTheme[n]={dates:{},weeks:{},ups:0,downs:0};
-        var b=byTheme[n];
-        b.dates[e.id]=1;b.weeks[weekKey(e.id)]=1;
-        if(en==='up')b.ups++;
-        if(en==='down')b.downs++;
-      });
-      used++;
-    });
-  });
-  var themes=Object.keys(byTheme).map(function(n){
-    var b=byTheme[n],ds=Object.keys(b.dates),ws=Object.keys(b.weeks);
-    return {name:n,days:ds.length,weeks:ws.length,dates:ds,ups:b.ups,downs:b.downs,
-      ready:(ds.length>=3&&ws.length>=2)};
-  }).sort(function(a,b){return b.days-a.days||b.ups-a.ups||b.weeks-a.weeks;});
-  return {ev:ev,themes:themes};
-}
-function renderStrengths(list){
-  var d=strengthData(list),card=$('st-card');
-  if(!list.length||!d.themes.length){card.style.display='none';}
-  else{
-    card.style.display='';
-    var ready=0;d.themes.forEach(function(t){if(t.ready)ready++;});
-    $('st-note').textContent='从 '+list.length+' 篇里挑出 '+d.ev.length+' 句能当证据的原话。'
-      +'同一件事在 3 个不同日子、跨 2 周出现才算候选，现在有 '+ready+' 个候选，其余只是线索。';
-    var chips=$('st-themes');chips.innerHTML='';
-    d.themes.slice(0,8).forEach(function(t){
-      var s=document.createElement('span');s.className='chip';
-      s.textContent=t.name+' · '+t.days+' 天 / '+t.weeks+' 周';
-      var i=document.createElement('i');i.textContent=t.ready?'候选':'线索';s.appendChild(i);
-      chips.appendChild(s);
-    });
-    var box=$('st-evlist');box.innerHTML='';
-    var shown=d.ev.slice().sort(function(a,b){return (b.energy?1:0)-(a.energy?1:0);}).slice(0,6);
-    shown.forEach(function(x){
-      var el=document.createElement('div');el.className='same';
-      var b=document.createElement('b');b.textContent=x.id+'　'+x.themes.slice(0,2).join(' / ');
-      if(x.energy){
-        var tg=document.createElement('span');
-        tg.className='evt'+(x.energy==='down'?' down':'');
-        tg.textContent=x.energy==='up'?'充电':'耗电 / 反证';
-        b.appendChild(tg);
-      }
-      el.appendChild(b);
-      el.appendChild(document.createTextNode('「'+x.text+'」'));
-      box.appendChild(el);
-    });
-    if(d.ev.length>shown.length){
-      var more=document.createElement('p');more.className='hint';
-      more.textContent='还有 '+(d.ev.length-shown.length)+' 句没列出来，点下面的按钮会一起交给 AI。';
-      box.appendChild(more);
-    }
-  }
-  var rec=store.strengths[rvRange];
-  if(rec&&rec.text){
-    $('st-ai-card').style.display='';
-    $('st-ai').textContent=rec.text;
-    if(rec.sig!==rvSig(list))$('st-status').textContent='日记有更新，可以再找一次。';
-  }else{
-    $('st-ai-card').style.display='none';
-  }
-}
-function stInstruction(){
-  return '帮一个人从她自己的日记里找优势。下面是本地从原话里摘出的证据清单，以及日记全文。\n\n'
-    +'严格按四段输出，用 ①②③④ 开头，不要小标题，不要开场白：\n'
-    +'① 最站得住的一到两个模式：必须引用「」里的原话、标出日期，说清它出现在几个不同日子、跨几周。\n'
-    +'② 反证和约束：哪些原话说明这个模式不成立，或者在什么条件下她会卡住。没有就写「没看到反证」，不要凑。\n'
-    +'③ 样本够不够：同一件事不到 3 个不同日子、或不到 2 周，就明确写「样本不够，只列线索，不下结论」。够了也要说明依据的是哪几句。\n'
-    +'④ 本周一个实验：具体到今天或这周就能做、而且能用日记验证结果的一件事，写清做完记什么。\n\n'
-    +'规则：\n'
-    +'- 只依据给出的原话，不脑补，不推断没写过的性格。\n'
-    +'- 不许贴标签，不许说「你很有创造力」「你很有潜力」这类空话，不许泛泛夸「你很努力」。\n'
-    +'- 不许写「继续保持」「相信你」「加油」，不灌鸡汤，不下诊断，不替她做决定。\n'
-    +'- 她写难堪的事，一个字都不许圆过去；发慌、写不出、耗电的句子要照原样算进去。\n'
-    +'- 不要出现这些词：首先、其次、总之、值得注意的是、不仅、而且、而是。\n'
-    +'- 三百到五百字，短句，不用 emoji。\n\n';
-}
-function stBody(list,d){
-  var full=rvBody(list),cut='';
-  if(full.length>12000){full=full.slice(0,12000);cut=String.fromCharCode(10)+'（全文过长已截断，建议改用「近 7 天 / 30 天」区间）'+String.fromCharCode(10);}
-  var themes=d.themes.map(function(t){
-    return '· '+t.name+'：'+t.dates.join('、')+'（'+t.days+' 个不同日子 / '+t.weeks+' 周）'
-      +(t.ready?'，够候选门槛':'，还只是线索');
-  });
-  var evs=d.ev.map(function(x){
-    return '【'+x.id+'】'+(x.energy==='down'?'[耗电或反证] ':'')+'「'+x.text+'」 → '+x.themes.join('、');
-  });
-  return '本地摘出来的证据（都是日记原话，不是判断）：\n'+themes.join('\n')
-    +'\n\n原话证据：\n'+evs.join('\n')
-    +'\n\n日记全文：\n'+full+cut;
-}
-$('btn-strength').onclick=async function(){
-  var list=inRange(rvRange);
-  if(!list.length){toast('这段时间还没有日记');return;}
-  var btn=this;btn.disabled=true;
-  $('st-status').textContent='正在从原话里找…';
-  try{
-    var txt=await chat(stInstruction()+stBody(list,strengthData(list)),{temperature:0.3});
-    store.strengths[rvRange]={text:txt,ts:Date.now(),sig:rvSig(list)};
-    persist();
-    $('st-ai-card').style.display='';
-    $('st-ai').textContent=txt;
-    $('st-status').textContent='';
-  }catch(e){
-    $('st-status').textContent=explain(e);
-  }finally{btn.disabled=false;}
-};
-$('btn-copy-strength').onclick=function(){
-  var rec=store.strengths[rvRange];
-  if(!rec||!rec.text){toast('还没有内容');return;}
-  copyStr(rec.text).then(function(){toast('已复制');},function(){toast('复制失败');});
-};
-$('btn-st-prompt').onclick=function(){
-  var list=inRange(rvRange);
-  if(!list.length){toast('这段时间还没有日记');return;}
-  var p='这是我'+(rvRange==='all'?'全部':rvRange+' 天')+'的日记，一共 '+list.length+' 篇。帮我从原话里找优势，别贴标签。\n\n'
-    +stInstruction()+stBody(list,strengthData(list));
-  copyStr(p).then(function(){toast('已复制，去粘给 WorkBuddy');},function(){toast('复制失败');});
-};
-
-$('btn-review').onclick=async function(){
-  var list=inRange(rvRange);
-  if(!list.length){toast('这段时间还没有日记');return;}
-  var btn=this;
-  btn.disabled=true;
-  $('rv-status').textContent='正在读…';
-  try{
-    var txt=await chat(rvInstruction()+'这是我的日记：\n\n'+rvBody(list),{temperature:0.3});
-    store.reviews[rvRange]={text:txt,ts:Date.now(),sig:rvSig(list)};
-    persist();
-    $('rv-ai-card').style.display='';
-    $('rv-ai').textContent=txt;
-    $('rv-status').textContent='';
-  }catch(e){
-    $('rv-status').textContent=explain(e);
-  }finally{btn.disabled=false;}
-};
-$('btn-copy-review').onclick=function(){
-  var rec=store.reviews[rvRange];
-  if(!rec||!rec.text){toast('还没有内容');return;}
-  copyStr(rec.text).then(function(){toast('已复制');},function(){toast('复制失败');});
-};
-$('btn-rv-prompt').onclick=function(){
-  var list=inRange(rvRange);
-  if(!list.length){toast('这段时间还没有日记');return;}
-  var p='这是我'+(rvRange==='all'?'全部':rvRange+' 天')+'的日记，一共 '+list.length+' 篇。帮我做一件事：\n\n'
-    +rvInstruction()+rvBody(list);
-  copyStr(p).then(function(){toast('已复制，去粘给 WorkBuddy');},function(){toast('复制失败');});
-};
 
 /* ---------- 周复盘：固定近 7 天，读第四行 ---------- */
 var WK=['身心','钱','学习'];
@@ -983,6 +777,49 @@ function wkData(list){
   return {all:all,week:week,c:c,done:done,four:four};
 }
 function wkSig(list){return rvSig(list)+'|'+store.entries.length+'|'+wkEntries().length;}
+function weekKey(id){
+  var d=new Date(id+'T00:00:00');
+  return dayShift(id,-((d.getDay()+6)%7));
+}
+
+/* 手写三问：按周一为界存一周，输入即存 */
+var wkCursor=weekKey(todayId());
+function readWrite(){
+  var r=store.weeklyWrite[wkCursor];
+  return r||{q1:'',q2:'',q3:'',upd:0};
+}
+function paintWrite(){
+  var w=readWrite();
+  $('wk-q1').value=w.q1||'';$('wk-q2').value=w.q2||'';$('wk-q3').value=w.q3||'';
+  if(!store.weeklyWrite[wkCursor]){
+    $('wk-q1').value='';$('wk-q2').value='';$('wk-q3').value='';
+  }
+  var end=dayShift(wkCursor,6);
+  $('wk-week-label').textContent=wkCursor.slice(5)+' – '+end.slice(5);
+  $('wk-written').textContent=w.upd?('已存 '+new Date(w.upd).toTimeString().slice(0,5)):'这周还没写';
+  var rec=store.weekly;
+  if(rec&&rec.text){
+    $('wk-ai-card').style.display='';$('wk-ai').textContent=rec.text;
+  }else{$('wk-ai-card').style.display='none';}
+}
+function saveWrite(){
+  var q1=$('wk-q1').value.trim(),q2=$('wk-q2').value.trim(),q3=$('wk-q3').value.trim();
+  store.weeklyWrite[wkCursor]={q1:q1,q2:q2,q3:q3,upd:Date.now()};
+  persist();
+  $('wk-written').textContent='已存 '+new Date().toTimeString().slice(0,5);
+}
+['wk-q1','wk-q2','wk-q3'].forEach(function(id){
+  $(id).addEventListener('input',function(){
+    clearTimeout(window._wkT);
+    window._wkT=setTimeout(saveWrite,500);
+  });
+  $(id).addEventListener('blur',saveWrite);
+});
+$('wk-prev').onclick=function(){wkCursor=dayShift(wkCursor,-7);paintWrite();};
+$('wk-next').onclick=function(){
+  if(wkCursor>=weekKey(todayId())){toast('已经是本周');return;}
+  wkCursor=dayShift(wkCursor,7);paintWrite();
+};
 function renderWeekly(){
   var list=inRange('7'),d=wkData(list),card=$('wk-card');
   if(!d.week.length){card.style.display='none';$('wk-note').textContent='';}
@@ -1024,15 +861,19 @@ function renderWeekly(){
   }
 }
 function wkInstruction(){
-  return '帮她做周复盘。下面是本地从日记第四行「今天往哪条线走了吗？」统计的次数，和这 7 天的日记原文。\n\n'
-    +'只回答三个问题，用 ①②③ 开头，不要小标题，不要开场白，不要加第四个问题：\n'
-    +'① 这周我直接交付了什么：只算已经离开她手的东西——发出去的文章、上传的视频、拿到的反馈、跑通的流程、下的结论。「做了工具」「忙了几天」「打算做」都不算交付。引用「」原话和日期，说不出就写「这周没有可算交付的」，不要凑。\n'
-    +'② 什么在反复消耗她：找出这周重复出现两次以上的消耗——熬夜刷到几点、因为一个外部故障停摆、情绪性饮食、反复纠结没结论。要说清触发条件（哪天、什么情境下发生的），引用「」原话。只有一次的就写「这周只出现一次，不算反复」。不许笼统说「她自制力差」。\n'
-    +'③ 下周主战场只保留哪一件事：只给一件，必须是她手上已有、能继续推进的；写清做完什么算这一件成了。其他事这周明确写「放下」或「维持，不推进」。如果连续 4 周没走的线里有一条她其实还在纠结，就把这一问写成一句提问，不要替她决定。\n\n'
-    +'规则：只依据给出的原话和数据，不脑补；短句；不下诊断；不替她做决定；不许写「继续保持」「相信你」「加油」；不要出现「首先」「其次」「总之」；两百五到三百五十字。\n\n';
+  return '她自己写好了周复盘，下面是她写的三问答案，以及这 7 天的日记原文和本地验证点统计。\n\n'
+    +'你的任务不是替她写，是读完之后挑毛病。只回答三问对应的三段，用 ①②③ 开头，不要小标题，不要开场白：\n'
+    +'① 看她写的「交付」：逐条对照日记，有没有把「做了工具」「忙了几天」「打算做」当成交付？有没有漏掉真正离开她手的东西？指出具体哪句不成立、依据是哪篇日记的哪句话；没有就说「这一问对得上」。\n'
+    +'② 看她写的「消耗」：有没有写到两次以上、有没有说清触发条件（哪天、什么情境）？日记里还有没有重复两次以上但她没写的消耗？引用「」原话指出。只出现一次的不要凑进来。\n'
+    +'③ 看她写的「主战场」：是不是只有一件、这件事她手上有没有、写没写清「做完什么算成了」？如果她列了两件以上，直接指出「这里有两件」。不许替她改成另一件。\n\n'
+    +'规则：只依据她写的和给出的日记，不脑补；短句，直接；不下诊断；不替她做决定；不许写「继续保持」「相信你」「加油」；不要出现「首先」「其次」「总之」；两百到三百字。\n\n';
 }
 function wkBody(list,d){
-  return '本地统计：\n'
+  return '她自己写的周复盘：\n'
+    +'① 交付：'+(readWrite().q1||'（没写）')+'\n'
+    +'② 消耗：'+(readWrite().q2||'（没写）')+'\n'
+    +'③ 主战场：'+(readWrite().q3||'（没写）')+'\n\n'
+    +'本地统计：\n'
     +WK.map(function(n){return n+'：'+d.c[n]+' 行，其中走动 '+d.done[n]+' 行';}).join('\n')
     +'\n\n最近 4 周（周 / 周 / 周 / 周）：\n'
     +d.four.map(function(f){return f.name+'：'+f.weeks.join(' / ')+(f.quiet?'（连续 4 周没走）':'');}).join('\n')
@@ -1041,14 +882,14 @@ function wkBody(list,d){
     +'\n\n这 7 天日记：\n'+rvBody(list);
 }
 $('btn-weekly').onclick=async function(){
+  var w=readWrite();
+  if(!w.q1&&!w.q2&&!w.q3){toast('先自己写三问，再让 AI 帮看');return;}
   var list=inRange('7');
-  if(!list.length){toast('这 7 天还没有日记');return;}
   var btn=this;btn.disabled=true;
-  $('wk-status').textContent='正在复盘…';
+  $('wk-status').textContent='正在读你写的…';
   try{
-    var d=wkData(list);
-    var txt=await chat(wkInstruction()+wkBody(list,d),{temperature:0.3});
-    store.weekly={text:txt,ts:Date.now(),sig:wkSig(list)};
+    var txt=await chat(wkInstruction()+wkBody(list,wkData(list)),{temperature:0.3});
+    store.weekly={text:txt,ts:Date.now(),sig:wkSig(list)+'|'+w.upd};
     persist();
     $('wk-ai-card').style.display='';
     $('wk-ai').textContent=txt;
