@@ -241,6 +241,40 @@ textarea.wkq::placeholder{color:#BDB7AC;font-size:13px}
       <div class="hint">三问是自己写的，自动存本机。固定看近 7 天日记第四行「今天往哪条线走了吗？」，不受上面区间切换影响。</div>
     </section>
 
+    <section class="view" id="v-compass">
+      <div class="top"><div><span class="d">罗盘</span><span class="w" id="cp-month"></span></div></div>
+
+      <div class="card">
+        <h3>以终为始 · 一年只跑 3 条线</h3>
+        <p class="hint" style="margin:0">终局不是「创业成功」，是有收入安全、也能决定时间地点做法，做成重要的事之后去创作和出发。</p>
+        <div class="chips" style="margin-top:10px"><span class="chip">身心</span><span class="chip">钱</span><span class="chip">学习</span></div>
+      </div>
+
+      <div class="sthead"><b>今日</b><span>三选一，不用都做</span></div>
+      <div class="card">
+        <p class="hint" id="cp-day-tip" style="margin:0 0 10px"></p>
+        <div id="cp-day"></div>
+        <p class="hint" style="margin:10px 0 0">做没做都记一句，写进当天日记第四行也算。</p>
+      </div>
+
+      <div class="sthead"><b>本周</b><span>带着两个问题生活</span></div>
+      <div class="card">
+        <label class="lb">① 什么样的工作安排，能给我收入安全，又留一点时间、地点、做法的自主？</label>
+        <textarea class="wkq" id="cp-q1" placeholder="写你这一周观察到的，不用下结论。"></textarea>
+        <label class="lb">② 一件什么样的重要创作完成后，我就能安心去旅行？</label>
+        <textarea class="wkq" id="cp-q2" placeholder="写具体的一件，边界清楚，做完就算。"></textarea>
+        <p class="hint" id="cp-week-tip" style="margin:2px 0 0"></p>
+      </div>
+
+      <div class="sthead"><b>本月</b><span>五个罗盘价值回看</span></div>
+      <div class="card">
+        <p class="hint" style="margin:0 0 10px">哪个被喂饱了、哪个饿了？只看事实，不打分数。</p>
+        <div id="cp-values"></div>
+        <p class="hint" id="cp-month-tip" style="margin:8px 0 0"></p>
+      </div>
+      <div class="hint">三块都自动存这台手机。每天看「今日」，周日顺手答两问，月底回看五个价值。</div>
+    </section>
+
     <section class="view" id="v-set">
       <div class="top"><div><span class="d">设置</span></div></div>
 
@@ -299,13 +333,14 @@ textarea.wkq::placeholder{color:#BDB7AC;font-size:13px}
     <button data-v="write" class="on"><i>✎</i>写日记</button>
     <button data-v="list"><i>▤</i>日记本</button>
     <button data-v="review"><i>◎</i>回顾</button>
+    <button data-v="compass"><i>◇</i>罗盘</button>
     <button data-v="set"><i>⚙</i>设置</button>
   </nav>
 </div>
 <div id="toast"></div>
 <script>
 var KEY='diary.v1';
-var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{},weekly:{},weeklyWrite:{}};
+var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{},weekly:{},weeklyWrite:{},compass:{}};
 var cur=null;
 
 function $(id){return document.getElementById(id);}
@@ -326,6 +361,7 @@ function load(){
     if(s.strengths)store.strengths=s.strengths;
     if(s.weekly)store.weekly=s.weekly;
     if(s.weeklyWrite)store.weeklyWrite=s.weeklyWrite;
+    if(s.compass)store.compass=s.compass;
   }catch(e){}
 }
 function persist(){localStorage.setItem(KEY,JSON.stringify(store));}
@@ -348,6 +384,7 @@ document.querySelectorAll('nav button').forEach(function(b){
     if(v==='list')renderList();
     if(v==='write')loadToday();
     if(v==='review')renderReview();
+    if(v==='compass')renderCompass();
     show(v);
   };
 });
@@ -1040,6 +1077,65 @@ function importFromHash(){
     return false;
   }
 }
+
+/* ---------- 罗盘：手册的三层用法 ---------- */
+var CP={
+  practices:[
+    ['戴惊奇眼镜','旅行、爬山或拍摄时，先留 5 分钟找一个平常会略过的细节：树影、山路转弯、咖啡的味道。拍不拍都行，让好奇先于选题。'],
+    ['切换世界开关','打开亚马逊后台、公众号阅读量或短视频数据前，先说一句「我现在在处理事务」。看完停十秒，感受光线、声音和身体，再决定下一步。'],
+    ['瞬间品味','作品完成、孩子抱你、终于坐下来看风景时，停十秒记住一个具体细节。日记写一句「我想留下这一刻，因为……」，不用每天做。']
+  ],
+  values:['自主','创造','探索','安宁与宽裕','爱与连接']
+};
+function cpWeek(){return weekKey(todayId());}
+function cpMonth(){return todayId().slice(0,7);}
+function cpRec(){
+  if(!store.compass)store.compass={};
+  var w=cpWeek(),m=cpMonth();
+  if(!store.compass[w])store.compass[w]={q1:'',q2:'',upd:0};
+  if(!store.compass[m])store.compass[m]={v:{},upd:0};
+  return {w:store.compass[w],m:store.compass[m]};
+}
+function renderCompass(){
+  var r=cpRec(),d=new Date(todayId()+'T00:00:00').getDay();
+  var idx=[0,1,2,0,1,2,0][d];
+  var p=CP.practices[idx];
+  $('cp-month').textContent=cpMonth();
+  $('cp-day-tip').textContent=(['周日','周一','周二','周三','周四','周五','周六'][d])+'的练习';
+  $('cp-day').innerHTML='<div class="same"><b>'+p[0]+'</b><div style="font-size:12.5px;color:var(--sub);line-height:1.7">'+p[1]+'</div></div>';
+  $('cp-q1').value=r.w.q1||'';$('cp-q2').value=r.w.q2||'';
+  $('cp-week-tip').textContent=r.w.upd?('本周已存 '+new Date(r.w.upd).toTimeString().slice(0,5)):'本周还没写';
+  var box=$('cp-values');box.innerHTML='';
+  CP.values.forEach(function(n){
+    var row=document.createElement('div');row.className='same';
+    var b=document.createElement('b');b.textContent=n;
+    var inp=document.createElement('input');
+    inp.type='text';inp.value=(r.m.v&&r.m.v[n])||'';
+    inp.placeholder='这月它过得怎么样？写一句事实';
+    inp.className='cp-val';inp.dataset.v=n;
+    inp.style.cssText='width:100%;border:0;border-bottom:1px dashed var(--line);background:transparent;font-family:inherit;font-size:13px;padding:5px 0;color:var(--ink);outline:none';
+    row.appendChild(b);row.appendChild(inp);box.appendChild(row);
+  });
+  $('cp-month-tip').textContent=r.m.upd?('本月已存 '+new Date(r.m.upd).toTimeString().slice(0,5)):'本月还没回看';
+}
+function cpSaveWeek(){
+  var r=cpRec();
+  r.w.q1=$('cp-q1').value.trim();r.w.q2=$('cp-q2').value.trim();r.w.upd=Date.now();
+  persist();$('cp-week-tip').textContent='本周已存 '+new Date().toTimeString().slice(0,5);
+}
+function cpSaveMonth(){
+  var r=cpRec();r.m.v={};
+  document.querySelectorAll('.cp-val').forEach(function(i){if(i.value.trim())r.m.v[i.dataset.v]=i.value.trim();});
+  r.m.upd=Date.now();persist();
+  $('cp-month-tip').textContent='本月已存 '+new Date().toTimeString().slice(0,5);
+}
+['cp-q1','cp-q2'].forEach(function(id){$(id).addEventListener('blur',cpSaveWeek);});
+document.addEventListener('input',function(ev){
+  if(ev.target&&ev.target.classList&&ev.target.classList.contains('cp-val')){
+    clearTimeout(window._cpT);window._cpT=setTimeout(cpSaveMonth,500);
+  }
+});
+document.querySelectorAll('.cp-val').forEach(function(i){i.addEventListener('blur',cpSaveMonth);});
 
 /* ---------- 启动 ---------- */
 load();fillCfg();loadToday();
