@@ -235,6 +235,12 @@ textarea.wkq::placeholder{color:#BDB7AC;font-size:13px}
         <div class="body" id="wk-ai"></div>
       </div>
 
+      <div class="sthead"><b>周复盘存档</b><span>从链接导入的复盘，按周存</span></div>
+      <div class="card" id="rv-archive" style="display:none">
+        <div id="rv-archive-list"></div>
+        <p class="hint" style="margin:8px 0 0">点一条展开／收起。导入的复盘不会覆盖你自己写的三问。</p>
+      </div>
+
       <div class="row2">
         <button class="mini" id="btn-wk-prompt" style="flex:1">复制提示词（不填接口也能用）</button>
       </div>
@@ -340,7 +346,7 @@ textarea.wkq::placeholder{color:#BDB7AC;font-size:13px}
 <div id="toast"></div>
 <script>
 var KEY='diary.v1';
-var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{},weekly:{},weeklyWrite:{},compass:{}};
+var store={entries:[],cfg:{base:'',model:'',key:''},voice:'',reviews:{},strengths:{},weekly:{},weeklyWrite:{},compass:{},reviewDocs:{}};
 var cur=null;
 
 function $(id){return document.getElementById(id);}
@@ -362,6 +368,7 @@ function load(){
     if(s.weekly)store.weekly=s.weekly;
     if(s.weeklyWrite)store.weeklyWrite=s.weeklyWrite;
     if(s.compass)store.compass=s.compass;
+    if(s.reviewDocs)store.reviewDocs=s.reviewDocs;
   }catch(e){}
 }
 function persist(){localStorage.setItem(KEY,JSON.stringify(store));}
@@ -745,6 +752,33 @@ function renderReview(){
 
   renderWeekly();
   paintWrite();
+  renderReviewDocs();
+}
+function renderReviewDocs(){
+  var ks=Object.keys(store.reviewDocs||{}).sort().reverse();
+  var box=$('rv-archive');
+  if(!ks.length){box.style.display='none';return;}
+  box.style.display='';
+  var list=$('rv-archive-list');list.innerHTML='';
+  ks.forEach(function(k){
+    var o=store.reviewDocs[k];
+    var d=document.createElement('div');d.className='same';
+    var b=document.createElement('b');b.textContent=k+(o.title?'　'+o.title:'');
+    var del=document.createElement('button');del.className='mini';del.textContent='删';
+    del.style.float='right';
+    del.onclick=function(ev){
+      ev.stopPropagation();
+      if(!confirm('删掉这条周复盘存档？'))return;
+      delete store.reviewDocs[k];persist();renderReviewDocs();
+    };
+    b.appendChild(del);
+    d.appendChild(b);
+    var body=document.createElement('div');
+    body.className='body';body.style.display='none';body.textContent=o.text||'';
+    d.onclick=function(){body.style.display=(body.style.display==='none')?'':'none';};
+    d.appendChild(body);
+    list.appendChild(d);
+  });
 }
 document.querySelectorAll('#rv-seg button').forEach(function(b){
   b.onclick=function(){
@@ -1042,6 +1076,25 @@ $('file').onchange=function(){
 /* 链接导入：…/#pull=2026-11-02  或  …/#import=<base64> */
 function importFromHash(){
   var hsh=location.hash||'';
+  /* 周复盘导入：…/#rvpull=2026-12-15  拉 imports/review-YYYY-MM-DD.json */
+  var rv=hsh.match(/rvpull=([0-9]{4}-[0-9]{2}-[0-9]{2})/);
+  if(rv){
+    fetch('imports/review-'+rv[1]+'.json',{cache:'no-store'}).then(function(r){
+      if(!r.ok)throw new Error('404');return r.json();
+    }).then(function(o){
+      if(!o||!o.text)throw new Error('bad');
+      if(!store.reviewDocs)store.reviewDocs={};
+      store.reviewDocs[o.week||rv[1]]={title:o.title||'',text:o.text,ts:Date.now()};
+      persist();
+      history.replaceState(null,'',location.pathname);
+      show('review');renderReviewDocs();
+      setTimeout(function(){toast('周复盘已存入存档');},300);
+    }).catch(function(){
+      history.replaceState(null,'',location.pathname);
+      toast('没找到那份周复盘');
+    });
+    return true;
+  }
   var p=hsh.match(/pull=([A-Za-z0-9_-]+)/);
   if(p){
     show('list');
