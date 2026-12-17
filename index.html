@@ -46,6 +46,12 @@ textarea::placeholder{color:#BDB7AC}
   border-radius:9px; padding:7px 13px; font-size:13.5px; font-family:inherit}
 .mini:active{background:var(--accent-soft)}
 .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:14px 0}
+.rv-row{cursor:pointer; padding:10px 12px; margin:-10px -12px 0; border-radius:10px}
+.rv-row:active{background:#F1EFE8}
+.rv-row .rv-t{font-size:13.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:10px}
+.rv-row .rv-arrow{font-size:12px; color:var(--green); font-weight:400; white-space:nowrap}
+.rv-body{font-size:14px; color:var(--ink); line-height:1.8; white-space:pre-wrap; word-break:break-word; margin-top:10px;
+  max-height:420px; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-right:4px}
 .card h3{margin:0 0 10px; font-size:13px; font-weight:600; color:var(--sub);
   letter-spacing:.06em; display:flex; align-items:center; justify-content:space-between}
 .body{white-space:pre-wrap; word-break:break-word; font-size:15.5px}
@@ -760,23 +766,34 @@ function renderReviewDocs(){
   if(!ks.length){box.style.display='none';return;}
   box.style.display='';
   var list=$('rv-archive-list');list.innerHTML='';
-  ks.forEach(function(k){
+  ks.forEach(function(k,idx){
     var o=store.reviewDocs[k];
     var d=document.createElement('div');d.className='same';
-    var b=document.createElement('b');b.textContent=k+(o.title?'　'+o.title:'');
-    var del=document.createElement('button');del.className='mini';del.textContent='删';
-    del.style.float='right';
+    var row=document.createElement('div');row.className='rv-row';
+    var t=document.createElement('div');t.className='rv-t';
+    var name=document.createElement('span');name.textContent=k+(o.title?'　'+o.title:'');
+    var arrow=document.createElement('span');arrow.className='rv-arrow';
+    t.appendChild(name);t.appendChild(arrow);
+    row.appendChild(t);
+    d.appendChild(row);
+    var body=document.createElement('div');
+    body.className='rv-body';body.textContent=o.text||'';
+    var open=(idx===0);
+    function paint(){
+      body.style.display=open?'':'none';
+      arrow.textContent=open?'▴ 收起':'▾ 点开看全文';
+    }
+    row.onclick=function(){open=!open;paint();};
+    paint();
+    var del=document.createElement('button');del.className='mini';del.textContent='删这条';
+    del.style.cssText='margin-top:8px;font-size:12px;padding:5px 10px';
     del.onclick=function(ev){
       ev.stopPropagation();
       if(!confirm('删掉这条周复盘存档？'))return;
       delete store.reviewDocs[k];persist();renderReviewDocs();
     };
-    b.appendChild(del);
-    d.appendChild(b);
-    var body=document.createElement('div');
-    body.className='body';body.style.display='none';body.textContent=o.text||'';
-    d.onclick=function(){body.style.display=(body.style.display==='none')?'':'none';};
     d.appendChild(body);
+    d.appendChild(del);
     list.appendChild(d);
   });
 }
